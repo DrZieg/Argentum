@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CSI: Departamento de Homicidios - Expedientes Clasificados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .retro-font {
+            font-family: 'Courier Prime', monospace;
+        }
+
+        .handwritten {
+            font-family: 'Special Elite', cursive;
+        }
+
+        .corkboard {
+            background-color: #1a1510;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0), radial-gradient(rgba(0, 0, 0, 0.8) 2px, transparent 0);
+            background-size: 8px 8px, 24px 24px;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.95);
+        }
+
+        .polaroid {
+            background-color: #fdfbf7;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .polaroid:hover {
+            transform: scale(1.08) !important;
+            z-index: 40 !important;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.95);
+        }
+
+        .draw-mode {
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* Texturas documentales */
+        .texture-terminal {
+            background-color: #050505;
+            color: #22c55e;
+            font-family: 'Courier Prime', monospace;
+            text-shadow: 0 0 4px rgba(34, 197, 94, 0.5);
+        }
+
+        .texture-medical {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #334155;
+        }
+
+        .texture-receipt {
+            background-color: #ffffff;
+            color: #000;
+            font-family: 'Courier Prime', monospace;
+            border: 1px dashed #cbd5e1;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .texture-gps {
+            background-color: #020617;
+            color: #38bdf8;
+            font-family: 'Courier Prime', monospace;
+            border: 2px solid #38bdf8;
+            box-shadow: inset 0 0 15px rgba(56, 189, 248, 0.2);
+        }
+
+        .texture-news {
+            background-color: #e7e5e4;
+            color: #1c1917;
+            font-family: 'Times New Roman', serif;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .uv-activated {
+            filter: invert(10%) sepia(80%) hue-rotate(220deg) saturate(300%) contrast(120%);
+        }
+
+        .censored-blur {
+            filter: blur(12px) grayscale(40%);
+            transition: filter 0.4s ease;
+        }
+
+        .uncensored {
+            filter: blur(0px) grayscale(0%);
+            transition: filter 0.4s ease;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+        /* Animaciones */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.15); }
+            50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.4); }
+        }
+
+        .pulse-glow-red {
+            animation: pulseGlow 2s infinite;
+        }
+
+        /* SVG Line drawing animation */
+        .svg-draw-path {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: drawLine 3s ease-in-out forwards;
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Animaciones para el ecualizador de audio */
+        @keyframes bounceBar {
+            0% { height: 20%; }
+            100% { height: 100%; }
+        }
+        .bar-anim-1 { animation: bounceBar 0.6s ease-in-out infinite alternate; }
+        .bar-anim-2 { animation: bounceBar 0.9s ease-in-out infinite alternate; }
+        .bar-anim-3 { animation: bounceBar 0.75s ease-in-out infinite alternate; }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col select-none relative bg-[#020617]">
+
+    <!-- AUDIO MISTERIO -->
+    <audio id="bgMusic" src="https://incompetech.com/music/royalty-free/mp3-royaltyfree/Quiet%20Panic.mp3" loop preload="auto"></audio>
+
+    <!-- MENÚ PRINCIPAL: SELECTOR DE CASOS -->
+    <div id="intro-screen" class="fixed inset-0 bg-[#020617] z-50 flex flex-col items-center justify-center p-6 text-center overflow-y-auto">
+        <div class="max-w-5xl w-full space-y-8 py-10">
+            <div class="border-b border-red-600 pb-3">
+                <span class="text-red-500 text-xs font-bold font-mono tracking-widest uppercase">DEPARTAMENTO DE INVESTIGACIÓN CRIMINAL • CSI</span>
+            </div>
+
+            <div>
+                <h1 class="text-4xl md:text-6xl font-black text-white uppercase tracking-tighter mt-2">Expedientes Clasificados</h1>
+                <p class="text-slate-400 font-mono text-xs md:text-sm mt-2 max-w-2xl mx-auto">
+                    Selecciona un expediente archivado para iniciar la reconstrucción digital forense. Cruza bitácoras, registros de red y geolocalización para resolver el caso.
+                </p>
+            </div>
+
+            <!-- GRID DE CASOS -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+                <!-- CASO 1: ARGENTUM -->
+                <div onclick="selectCase('argentum')" class="glass-panel rounded-2xl p-6 text-left cursor-pointer border border-slate-800 hover:border-red-600 transition-all duration-300 transform hover:-translate-y-2 group shadow-xl">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="bg-red-950/80 text-red-400 text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider border border-red-900/60">DIFICULTAD: MEDIA</span>
+                        <span class="text-slate-600 group-hover:text-red-500 transition-colors">📁 01</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-white group-hover:text-red-400 transition-colors uppercase tracking-tight">Caso Argentum</h3>
+                    <p class="text-slate-500 text-[11px] font-mono mt-1">Biblioteca Montenegro • Envenenamiento</p>
+                    <p class="text-slate-400 text-xs mt-3 leading-relaxed">
+                        Arturo Montenegro, un millonario industrial, es hallado sin vida en su biblioteca privada. Un veneno rápido, un reloj roto y una hija con deudas. ¿Quién sirvió la taza de té?
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-xs font-mono text-slate-500 group-hover:text-slate-300">
+                        <span>Evidencias: 12</span>
+                        <span class="text-red-500 font-bold group-hover:translate-x-1 transition-transform inline-block">ABRIR CASO →</span>
+                    </div>
+                </div>
+
+                <!-- CASO 2: MARCO ROSSI -->
+                <div onclick="selectCase('marco_rossi')" class="glass-panel rounded-2xl p-6 text-left cursor-pointer border border-slate-800 hover:border-emerald-600 transition-all duration-300 transform hover:-translate-y-2 group shadow-xl">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="bg-emerald-950/80 text-emerald-400 text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider border border-emerald-900/60">DIFICULTAD: AVANZADA</span>
+                        <span class="text-slate-600 group-hover:text-emerald-500 transition-colors">📁 02</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-white group-hover:text-emerald-400 transition-colors uppercase tracking-tight">El Caso de Marco Rossi</h3>
+                    <p class="text-slate-500 text-[11px] font-mono mt-1">Yate Aurelia, Ibiza • Alta Mar</p>
+                    <p class="text-slate-400 text-xs mt-3 leading-relaxed">
+                        Un multimillonario del Bitcoin aparece flotando en el océano. Sin embargo, la autopsia revela cloro y agua dulce en sus pulmones. Analiza la telemetría del Smartwatch de los sospechosos.
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-xs font-mono text-slate-500 group-hover:text-slate-300">
+                        <span>Evidencias: 12</span>
+                        <span class="text-emerald-400 font-bold group-hover:translate-x-1 transition-transform inline-block">ABRIR CASO →</span>
+                    </div>
+                </div>
+
+                <!-- CASO 3: DON ERNESTO -->
+                <div onclick="selectCase('don_ernesto')" class="glass-panel rounded-2xl p-6 text-left cursor-pointer border border-slate-800 hover:border-blue-600 transition-all duration-300 transform hover:-translate-y-2 group shadow-xl">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="bg-blue-950/80 text-blue-400 text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider border border-blue-900/60">DIFICULTAD: EXPERTO</span>
+                        <span class="text-slate-600 group-hover:text-blue-500 transition-colors">📁 03</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-white group-hover:text-blue-400 transition-colors uppercase tracking-tight">¿Qué le pasó a Don Ernesto?</h3>
+                    <p class="text-slate-500 text-[11px] font-mono mt-1">Valle de Colchagua • Bodega Antigua</p>
+                    <p class="text-slate-400 text-xs mt-3 leading-relaxed">
+                        Don Ernesto es hallado muerto por asfixia de CO2 dentro de un enorme tanque de fermentación sellado herméticamente por fuera. La única huella de lodo está cubierta de plástico azul.
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-xs font-mono text-slate-500 group-hover:text-slate-300">
+                        <span>Evidencias: 12</span>
+                        <span class="text-blue-400 font-bold group-hover:translate-x-1 transition-transform inline-block">ABRIR CASO →</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-slate-500 font-mono text-[10px] pt-6 flex justify-center items-center gap-4">
+                <span>🎧 Recomendado usar auriculares</span>
+                <span>•</span>
+                <span>Resolución dinámica HTML5</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN GAME VIEW -->
+    <div id="main-game" class="hidden flex-col flex-1">
+        <header class="bg-slate-950 border-b border-slate-900 p-4 shadow-2xl z-30 sticky top-0">
+            <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
+                <div class="text-center lg:text-left flex-1 flex items-center gap-3">
+                    <button onclick="backToMenu()" class="px-3 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 text-[10px] uppercase font-mono tracking-wider transition">
+                        ← Menú
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2 mb-1 justify-center lg:justify-start">
+                            <span id="day-badge" class="bg-red-800 text-white text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-widest">
+                                DÍA 1 • LA ESCENA
+                            </span>
+                            <span id="case-badge" class="bg-slate-800 text-slate-300 text-[10px] font-bold uppercase px-2 py-0.5 rounded tracking-wider border border-slate-700">
+                                CASO ACTIVE
+                            </span>
+                        </div>
+                        <h1 id="game-title" class="text-xl font-black text-white uppercase tracking-tight font-serif">Misterio en Curso</h1>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 p-1.5 rounded-xl flex flex-wrap items-center justify-center gap-2 shadow-lg">
+                    <button onclick="setMode('interact')" id="btn-interact" class="px-3 py-1.5 rounded bg-red-700 text-white font-bold text-[10px] uppercase tracking-wider transition shadow">🔍 Inspeccionar</button>
+                    <button onclick="setMode('draw')" id="btn-draw" class="px-3 py-1.5 rounded bg-slate-800 text-slate-300 hover:text-white font-bold text-[10px] uppercase tracking-wider transition">✏️ Hilo Rojo</button>
+                    <div class="w-px h-6 bg-slate-700 mx-1"></div>
+                    <button onclick="undoStroke()" class="px-2.5 py-1 bg-slate-800 text-slate-300 hover:text-white rounded text-xs transition" title="Deshacer trazo">↩️</button>
+                    <button onclick="clearBoard()" class="px-2.5 py-1 bg-slate-800 text-slate-300 hover:text-white rounded text-xs transition" title="Limpiar Pizarra">🧹</button>
+                    <!-- BOTÓN DE MÚSICA CON ANIMACIÓN DE BARRAS -->
+                    <button onclick="toggleMusic()" id="btn-music" class="px-2.5 py-1 bg-slate-800 text-slate-300 rounded text-xs border border-slate-600 transition flex items-center gap-1.5" title="Alternar Música">
+                        <div class="flex items-end gap-[2px] h-3 w-3" id="audio-bars">
+                            <span class="w-[2px] bg-slate-500 rounded-full h-1"></span>
+                            <span class="w-[2px] bg-slate-500 rounded-full h-2"></span>
+                            <span class="w-[2px] bg-slate-500 rounded-full h-1.5"></span>
+                        </div>
+                        <span id="btn-music-text" class="font-mono text-[9px] uppercase tracking-wider">Música</span>
+                    </button>
+                    <div class="w-px h-6 bg-slate-700 mx-1"></div>
+                    <button onclick="openDailyChallenge()" id="btn-next-day" class="px-4 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-black text-[10px] uppercase tracking-widest transition animate-pulse">CERRAR DÍA ⏳</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex flex-col gap-4">
+            <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-lg text-sm glass-panel">
+                <h2 class="font-bold text-red-500 uppercase text-xs mb-1.5 font-mono">📋 Bitácora del Investigador</h2>
+                <p id="day-description" class="text-slate-300 leading-relaxed retro-font text-[12px]">Cargando expediente...</p>
+            </section>
+
+            <div id="board-container" class="relative corkboard rounded-2xl border-4 border-slate-950 h-[65vh] min-h-[550px] w-full overflow-hidden shadow-2xl">
+                <canvas id="canvas" class="absolute inset-0 z-20 pointer-events-none"></canvas>
+                <div id="evidence-layer" class="absolute inset-0 z-10"></div>
+            </div>
+
+            <!-- FORMULARIO DE SENTENCIA FINAL (Día 4) -->
+            <section id="accusation-panel" class="bg-slate-950 border border-red-900/40 rounded-xl p-6 shadow-2xl hidden mb-8 pulse-glow-red">
+                <h2 class="text-base font-black text-white uppercase tracking-wider mb-4 border-b border-slate-800 pb-3">⚖️ DICTAMEN OFICIAL (DESAFÍO FINAL)</h2>
+                <form id="accusation-form" onsubmit="submitFinalCase(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Dynamic form selects are injected here based on case -->
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL DE EVIDENCIAS Y SUS DECORADORES INTERACTIVOS -->
+    <div id="modal-container" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-5xl w-full flex flex-col md:flex-row overflow-hidden shadow-2xl relative max-h-[92vh]">
+            <button onclick="closeModal()" class="absolute top-3 right-3 w-10 h-10 bg-red-600 hover:bg-red-500 text-white rounded-full font-bold z-[60] shadow-xl flex items-center justify-center text-xl transition-transform active:scale-90 cursor-pointer">✕</button>
+
+            <!-- LADO IZQUIERDO: VISUALIZACIÓN / INTERACTIVOS -->
+            <div class="w-full md:w-1/2 bg-slate-950 flex items-center justify-center relative min-h-[300px] md:min-h-[500px] border-b md:border-b-0 md:border-r border-slate-800 overflow-hidden p-4">
+                <div id="modal-visual-target" class="w-full h-full flex items-center justify-center transition-all duration-500"></div>
+                <div id="uv-layer" class="absolute inset-0 bg-indigo-900/40 mix-blend-color-dodge pointer-events-none hidden"></div>
+            </div>
+
+            <!-- LADO DERECHO: METADATOS Y ACCIONES -->
+            <div class="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto bg-slate-900">
+                <div id="modal-content" class="flex-1"></div>
+                <div id="modal-actions" class="mt-4 pt-4 border-t border-slate-800 flex flex-col gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE DESAFÍO DIARIO -->
+    <div id="challenge-modal" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-[70] hidden">
+        <div class="bg-slate-900 border-2 border-emerald-800 p-6 rounded-xl max-w-lg w-full shadow-[0_0_30px_rgba(4,120,87,0.3)] space-y-4">
+            <h3 class="text-emerald-400 font-black text-xl uppercase border-b border-emerald-900 pb-2 font-mono flex items-center gap-2">
+                🛡️ EVALUACIÓN DEL DÍA <span id="challenge-day-num"></span>
+            </h3>
+            <p class="text-slate-300 text-sm leading-relaxed" id="challenge-question">Pregunta aquí</p>
+
+            <div id="challenge-input-area" class="mt-4">
+                <!-- Se inyecta el input dependiendo del día -->
+            </div>
+
+            <div class="flex justify-between mt-6 pt-4 border-t border-slate-800">
+                <button onclick="closeChallengeModal()" class="py-2 px-4 bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 rounded text-xs transition uppercase font-bold tracking-wider">Cancelar</button>
+                <button onclick="validateChallenge()" class="py-2 px-6 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded text-xs uppercase font-mono shadow-md transition">Verificar Respuesta</button>
+            </div>
+            <p id="challenge-error" class="text-red-500 text-xs font-bold text-center hidden mt-2">❌ Inconsistencia detectada. Revisa las pruebas.</p>
+        </div>
+    </div>
+
+    <!-- BASE DE DATOS DE LOS TRES CASOS -->
+    <script>
+        const casesDatabase = {
+            argentum: {
+                title: "Caso Argentum",
+                difficulty: "MEDIA",
+                badgeClass: "bg-red-800",
+                music: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Quiet%20Panic.mp3",
+                description: "Arturo Montenegro (62) hallado muerto en su biblioteca. Presunto envenenamiento químico.",
+                dayTitles: {
+                    1: "DÍA 1: LA ESCENA DE LA BIBLIOTECA",
+                    2: "DÍA 2: INTERROGATORIOS Y DIRECCIONES MAC",
+                    3: "DÍA 3: FINANZAS Y DEUDAS DE JUEGO",
+                    4: "DÍA 4: RESOLUCIÓN Y FORENSIA DIGITAL"
+                },
+                storyDescriptions: {
+                    1: "DÍA 1 (LA ESCENA): Arturo Montenegro murió en su biblioteca. Su reloj biométrico nos da la hora de muerte exacta. Revisa los tiempos en el reporte médico.",
+                    2: "DÍA 2 (TESTIMONIOS): Los sospechosos declaran. Sus teléfonos fueron incautados y la policía anotó sus Direcciones MAC únicas.",
+                    3: "DÍA 3 (FINANZAS Y COARTADAS): Encontramos los movimientos bancarios de la hija y su ticket de cine. Comprueba las coartadas con el periódico local.",
+                    4: "DÍA 4 (FORENSIA DIGITAL): El juez liberó el Router Wi-Fi de la biblioteca, los logs de alarmas y la ruta original de Uber. Cruza los datos para resolver."
+                },
+                evidence: [
+                    {
+                        id: 'victim', day: 1, title: 'Escena del Crimen', pos: 'left: 41%; top: 6%;', z: 10, sensitive: true,
+                        isImage: true, src: 'evidence_images/scene_library.png'
+                    },
+                    {
+                        id: 'autopsy', day: 1, title: 'Toxicología', pos: 'left: 12%; top: 12%;', z: 11, rot: '-2deg', sensitive: true,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2 flex flex-col justify-center"><p class="text-[6px] text-red-500 font-bold border-b border-slate-700 pb-1 mb-1">REPORTE FORENSE</p><p class="text-[5px] leading-tight text-slate-300">Sustancia: Pendiente UV.<br>Farmacocinética: El veneno provoca un colapso cardíaco fulminante a los <strong>12 minutos exactos</strong> tras la ingesta.</p></div>`
+                    },
+                    {
+                        id: 'watch', day: 1, title: 'Smartwatch Víctima', pos: 'left: 72%; top: 10%;', z: 12, rot: '3deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] font-bold border-b border-green-800 pb-1 mb-1">BIOMETRÍA CARDÍACA</p><p class="text-[5px] leading-tight text-green-400">> 22:00: 75 BPM<br>> 22:15: 120 BPM (Estrés celular)<br>> 22:20: 155 BPM (Fibrilación)<br><span class="text-red-500">> 22:22: 0 BPM (Flatline - Muerte)</span></p></div>`
+                    },
+                    {
+                        id: 'sofia', day: 2, title: 'Sofía Montenegro', pos: 'left: 11%; top: 40%;', z: 20, rot: '-3deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/sofia_montenegro.png'
+                    },
+                    {
+                        id: 'carlos', day: 2, title: 'Carlos Vega', pos: 'left: 43%; top: 45%;', z: 21, rot: '2deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/carlos_vega.png'
+                    },
+                    {
+                        id: 'elena', day: 2, title: 'Elena Rivas', pos: 'left: 76%; top: 42%;', z: 22, rot: '-2deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/elena_rivas.png'
+                    },
+                    {
+                        id: 'bank', day: 3, title: 'Estado de Cuentas', pos: 'left: 14%; top: 70%;', z: 30, rot: '4deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2"><p class="text-[5px] font-bold border-b border-dashed pb-1 mb-1">MOVIMIENTOS: SOFÍA M.</p><p class="text-[5px] leading-tight">- PAGO UBER (21:30): $15.00<br>- CINE REX TAQUILLA (21:45): $12.00<br><span class="font-bold text-red-600">- TRANSF. A ELENA RIVAS (20:00): $50,000.00</span><br>*Saldo Deudor: -$165,000*</p></div>`
+                    },
+                    {
+                        id: 'ticket', day: 3, title: 'Boleto de Cine', pos: 'left: 38%; top: 76%;', z: 31, rot: '5deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2 flex flex-col items-center justify-center shadow bg-yellow-50"><span class="font-bold text-[8px] tracking-tighter">CINE REX</span><span class="text-[5px]">16 MAYO | 21:00 PM</span><div class="mt-2 text-[4px] border-t pt-1">Impreso a las 23:10 PM</div></div>`
+                    },
+                    {
+                        id: 'news', day: 3, title: 'Prensa Local', pos: 'left: 80%; top: 76%;', z: 32, rot: '1deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-news w-full h-full p-2"><h4 class="font-black text-[7px] leading-none mb-1 text-center border-b border-black pb-1">APAGÓN CINE REX</h4><p class="text-[5px] text-justify leading-tight">El teatro permaneció cerrado todo el sábado por falla eléctrica severa.</p></div>`
+                    },
+                    {
+                        id: 'router', day: 4, title: 'Log Wi-Fi Biblioteca', pos: 'left: 10%; top: 10%;', z: 40, rot: '-1deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] leading-tight text-slate-300">> AP_BIBLIO_Rango:5m<br>> 21:30 DESASOC: MAC-AA:11<br><span class="text-red-500">> 22:08 ASOC: MAC-BB:22</span><br>> 22:15 DESASOC: MAC-BB:22<br>> 22:18 ASOC: MAC-CC:33</p></div>`
+                    },
+                    {
+                        id: 'alarm', day: 4, title: 'Log Alarmas', pos: 'left: 60%; top: 72%;', z: 41, rot: '2deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2"><p class="text-[5px] text-center border-b border-slate-600 mb-1 font-bold">SEGURIDAD MANSION</p><p class="text-[5px] leading-tight">> 21:30: PUERTA PRINCIPAL ABIERTA<br><span class="text-red-500">> 22:18: ROTURA CRISTAL (VENTANA)</span><br>> 22:20: CAJA FUERTE FORZADA</p></div>`
+                    },
+                    {
+                        id: 'uber', day: 4, title: 'Recibo Uber Oculto', pos: 'left: 65%; top: 25%;', z: 43, rot: '6deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2 flex flex-col items-center justify-center"><span class="font-bold text-[7px] border-b border-black mb-1">UBER DATOS CRUDOS</span><span class="text-[5px] text-center">Usuario: Sofía M.<br>Origen: Mansion<br><span class="text-red-600 font-bold">Destino Real: Casino Royale</span><br>Ruta: 21:30 a 21:45</span></div>`
+                    }
+                ],
+                modalContent: {
+                    victim: { title: "Arturo Montenegro (62)", subtitle: "Ficha del Crimen", text: "<p>Cuerpo hallado sin violencia externa en su sillón. El té de manzanilla está sobre la mesa. Su reloj de pulsera se rompió al golpear el suelo marcando las <strong>22:22 PM</strong>.</p>" },
+                    autopsy: { title: "Informe Toxicológico", subtitle: "Laboratorio Químico", text: "<p>Asfixia celular severa.</p><p class='text-indigo-400 font-bold font-mono text-xs mt-3'>Aplica Luz Ultravioleta para revelar el reactivo.</p>", hiddenText: "POSITIVO: CIANURO. El veneno químico tarda exactamente 12 MINUTOS en provocar un paro cardíaco desde su ingesta." },
+                    watch: { title: "Log Biométrico", subtitle: "Extracción del Smartwatch", text: "<p class='font-mono text-xs bg-black text-green-400 p-4 border border-green-800 rounded'>> 22:00 - 75 BPM (Reposo)<br>> 22:15 - Ingesta de sustancia detectada (Estrés severo)<br>> 22:20 - 155 BPM (Fibrilación ventricular)<br><span class='text-red-400 font-bold'>> 22:22 - 0 BPM (Flatline - Hora de Muerte)</span></p>" },
+                    sofia: { title: "Sofía Montenegro (28)", subtitle: "La Hija de la Víctima", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>DECOMISO DE MÓVIL:</strong> iPhone. MAC Física: <span class='text-red-600 font-bold'>AA:11</span></p><p><strong>Testimonio:</strong> 'Fui a pedirle dinero a mi padre para mis deudas de negocios. Se negó de plano. A las 21:30 salí de la mansión y me tomé un Uber al Cine Rex para ver la función de las 21:45. Tienen mi boleto en el abrigo.'</p>" },
+                    carlos: { title: "Carlos Vega (42)", subtitle: "El Socio Corporativo", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>DECOMISO DE MÓVIL:</strong> Google Pixel. MAC Física: <span class='text-blue-600 font-bold'>CC:33</span></p><p><strong>Testimonio:</strong> 'Arturo planeaba acusarme formalmente de fraude contable. Fui a su mansión con intenciones de robar las carpetas de la caja fuerte. Rompí la ventana de la biblioteca a las 22:18, pero cuando llegué al escritorio a las 22:20 él ya estaba en el suelo agonizando. Entré en pánico y hui.'</p>" },
+                    elena: { title: "Elena Rivas (50)", subtitle: "Ama de Llaves de la Mansión", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>DECOMISO DE MÓVIL:</strong> Samsung Galaxy. MAC Física: <span class='text-amber-600 font-bold'>BB:22</span></p><p><strong>Testimonio:</strong> 'Le preparé el té de manzanilla a las 21:15 en punto como todas las noches. Me ordenó que cerrara la biblioteca y subí a mi habitación en la segunda planta a leer. <strong>Jamás volví a bajar al primer piso ni me acerqué a la biblioteca en toda la noche.</strong>'</p>" },
+                    bank: { title: "Extracto de Cuentas bancarias", subtitle: "Auditoría Financiera de Sofía", text: "<p class='font-mono p-4 bg-white text-black border-2 border-slate-400 shadow-inner rounded text-xs leading-relaxed'>- 20:00 hrs: Transferencia saliente a Elena Rivas por $50,000.00 USD.<br>- 21:30 hrs: Cargo registrado de UBER.<br>- 21:45 hrs: Compra automática Taquilla Cine Rex.<br>*Estado: Deudas masivas acumuladas de Casinos*</p><p class='text-xs text-slate-400 mt-2 italic'>Nota Pericial: Sofía le transfirió cincuenta mil dólares al ama de llaves pocas horas antes del homicidio.</p>" },
+                    ticket: { title: "Boleto de Entrada Cine Rex", subtitle: "Coartada Física Entregada", text: "<p class='font-mono text-center p-4 border-2 border-dashed bg-yellow-100 text-slate-900 font-bold text-sm shadow-inner rounded'>CINE REX PREMIUM<br>Función: 21:00 PM</p><p class='mt-3 text-xs text-slate-400 italic border-t border-slate-700 pt-2'>Nota pericial: El boleto fue impreso a las 23:10 PM desde un kiosco automático en el exterior del establecimiento (después de ocurrido el crimen). Presenta un estado totalmente liso, lo que denota que no pasó por las manos de ningún portero.</p>" },
+                    news: { title: "Recorte Informativo de Prensa", subtitle: "El Heraldo Local", text: "<p class='font-serif p-4 bg-stone-100 text-slate-950 rounded shadow-inner text-sm leading-relaxed border border-stone-300'>'Debido a un colapso eléctrico masivo en el sector del centro urbano, <strong>el Cine Rex suspendió todas sus funciones de la noche del sábado</strong>. El teatro estuvo completamente a oscuras y cerrado al público.'</p>" },
+                    router: { title: "Registro DHCP del Router de la Biblioteca", subtitle: "Forensea Digital de Red", text: "<p class='text-xs mb-3 text-slate-300'>Log de conexiones físicas dentro de la habitación principal. El router tiene un rango máximo de alcance de 5 metros.</p><ul class='font-mono text-xs space-y-2 text-slate-300 bg-slate-950 p-4 rounded border border-slate-700'><li>> 21:30 - DESASOC: MAC <span class='text-red-400'>AA:11</span> (Se aleja de la casa)</li><li>> 22:08 - ASOC: MAC <span class='text-amber-400'>BB:22</span> (Entra al perímetro del router)</li><li>> 22:15 - DESASOC: MAC <span class='text-amber-400'>BB:22</span> (Abandona la biblioteca)</li><li>> 22:18 - ASOC: MAC <span class='text-blue-400'>CC:33</span></li></ul>" },
+                    alarm: { title: "Bitácora del Servidor de Alarmas", subtitle: "Seguridad de la Mansión", text: "<ul class='font-mono text-xs space-y-2 text-red-400 bg-slate-900/60 p-4 rounded border border-red-800'><li><strong>21:30:</strong> Puerta Principal de la Mansión abierta y cerrada.</li><li><strong>22:18:</strong> SENSOR DE IMPACTO OESTE ACTIVADO (Rotura de Cristal).</li><li><strong>22:20:</strong> Puerta de la Caja Fuerte abierta por sensor.</li></ul>" },
+                    uber: { title: "Datos Servidor Uber", subtitle: "Extracción Judicial de la Cuenta", text: "<p class='font-mono text-center p-4 border-2 border-dashed bg-white text-slate-900 font-bold text-xs shadow-inner rounded'>TITULAR: Sofía Montenegro.<br>ORIGEN: Mansión Montenegro.<br><span class='text-red-600 font-bold'>DESTINO REAL: CASINO ROYALE</span><br>TRAYECTO: 21:30 PM a 21:45 PM</p><p class='mt-3 text-xs text-slate-400 italic border-t border-slate-700 pt-2'>Análisis: Sofía mintió en sus declaraciones iniciales. Tomó el Uber directo a la zona de casinos. Al salir del casino a las 23:00, acudió al dispensador automático de boletos de cine para fabricar una coartada, sin saber que el cine ya estaba cerrado por el apagón.</p>" }
+                }
+            },
+            marco_rossi: {
+                title: "El Caso de Marco Rossi",
+                difficulty: "AVANZADA",
+                badgeClass: "bg-emerald-800",
+                music: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gloom%20Horizon.mp3",
+                description: "Multimillonario del Bitcoin muere ahogado en extrañas condiciones a bordo del yate Aurelia en Ibiza.",
+                dayTitles: {
+                    1: "DÍA 1: CADÁVER FLOTANTE EN ALTA MAR",
+                    2: "DÍA 2: INTERROGATORIOS DE LA TRIPULACIÓN",
+                    3: "DÍA 3: FIDEICOMISOS Y TELEMETRÍA BIOMÉTRICA",
+                    4: "DÍA 4: NAVEGACIÓN Y SWIFT AUDITS"
+                },
+                storyDescriptions: {
+                    1: "DÍA 1 (EL HALLAZGO): Marco Rossi es recuperado del mar descalzo. Sin embargo, la causa de la muerte y los compuestos traza del líquido pulmonar apuntan a una realidad distinta. Examina la autopsia.",
+                    2: "DÍA 2 (DECLARACIONES): Chloe, Matteo, el Capitán Thorne y el Chef Julián brindan sus declaraciones sobre los horarios de la fatídica noche.",
+                    3: "DÍA 3 (BORRADOR Y TELEMETRÍA): Se incauta el borrador del acuerdo firmado por Marco y los registros en la nube del Apple Watch de Chloe.",
+                    4: "DÍA 4 (LA CONEXIÓN FINAL): El juez aprueba la auditoría de movimientos financieros SWIFT de la red Wi-Fi y los datos del registrador de datos del barco (VDR). Cruza los datos."
+                },
+                evidence: [
+                    {
+                        id: 'victim', day: 1, title: 'Hallazgo de la Víctima', pos: 'left: 41%; top: 6%;', z: 10, sensitive: true,
+                        isImage: true, src: 'evidence_images/scene_yacht.png'
+                    },
+                    {
+                        id: 'autopsy', day: 1, title: 'Informe Autopsia', pos: 'left: 12%; top: 12%;', z: 11, rot: '-2deg', sensitive: true,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2 flex flex-col justify-center"><p class="text-[6px] text-red-500 font-bold border-b border-slate-700 pb-1 mb-1">REPORTE FORENSE IBIZA</p><p class="text-[5px] leading-tight text-slate-300">Asfixia por sumersión. Ausencia total de plancton marino. <strong>CLORO RESIDUAL: 5 ppm</strong> y estabilizadores de pH en fluidos pulmonares. Pérdida de conciencia por golpe occipital con cristal.</p></div>`
+                    },
+                    {
+                        id: 'watch', day: 1, title: 'Yate Jacuzzi Logs', pos: 'left: 72%; top: 10%;', z: 12, rot: '3deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] font-bold border-b border-green-800 pb-1 mb-1">YATE AURELIA SYSTEM</p><p class="text-[5px] leading-tight text-green-400">> 20:30 CLORACIÓN DE CHOQUE (NIVELES EXTREMOS)<br>> 02:00 Sistema en reposo.<br><span class="text-indigo-400 font-bold">> Aplica luz UV para reactivo de fluidos de jacuzzi.</span></p></div>`
+                    },
+                    {
+                        id: 'sofia', day: 2, title: 'Chloe St. James', pos: 'left: 11%; top: 40%;', z: 20, rot: '-3deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/chloe_st_james.png'
+                    },
+                    {
+                        id: 'carlos', day: 2, title: 'Matteo Ricci', pos: 'left: 43%; top: 45%;', z: 21, rot: '2deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/matteo_ricci.png'
+                    },
+                    {
+                        id: 'capitan', day: 2, title: 'Capitán Elias Thorne', pos: 'left: 76%; top: 42%;', z: 22, rot: '-2deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/capitan_thorne.png'
+                    },
+                    {
+                        id: 'bank', day: 3, title: 'Borrador Fideicomiso', pos: 'left: 14%; top: 70%;', z: 30, rot: '4deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2"><p class="text-[5px] font-bold border-b border-dashed pb-1 mb-1">RESCISIÓN DE CONVENIO</p><p class="text-[4px] leading-tight">...Anulación total de tarjetas compartidas, fideicomisos y residencia a Chloe S. a las <strong>08:00 AM</strong>.<br><span class="text-blue-600 font-bold">Anotación: "Mañana le corto el grifo para siempre. Cero dinero."</span></p></div>`
+                    },
+                    {
+                        id: 'telemetria_reloj', day: 3, title: 'Smartwatch Chloe', pos: 'left: 38%; top: 76%;', z: 31, rot: '5deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] font-bold border-b border-green-800 pb-1">MAC: 88:F3:B2 (Apple Watch S)</p><p class="text-[4px] leading-tight text-green-400">> 01:40 - Altímetro: Sube 4.2 metros.<br>> 01:55 - Actividad anaeróbica extrema.<br>> 01:57 - Acelerómetro: Fuerza de arrastre (80 kg).<br>> 02:05 - Descenso: 4.2 metros.</p></div>`
+                    },
+                    {
+                        id: 'barra', day: 3, title: 'Evidencia de Barra', pos: 'left: 80%; top: 76%;', z: 32, rot: '1deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2"><h4 class="font-black text-[7px] leading-none mb-1 text-center border-b border-slate-600 pb-1">BOTELLA LE ROI</h4><p class="text-[4px] text-justify leading-tight">Base rota de botella de 6 Litros de champán. Shard recuperada en la hielera con ADN y cabello de la víctima.</p></div>`
+                    },
+                    {
+                        id: 'router', day: 4, title: 'Log de VDR de Yate', pos: 'left: 10%; top: 10%;', z: 40, rot: '-1deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] leading-tight text-slate-300">> VDR REGISTRY:<br>> 02:00 ACTIVACIÓN DE PROPULSORES<br>> 02:00 a 02:15 DESPLAZAMIENTO DE 1.5 MILLAS NÁUTICAS A ZONA DE CORRIENTES RÁPIDAS.</p></div>`
+                    },
+                    {
+                        id: 'banco_wifi', day: 4, title: 'Auditoría SWIFT', pos: 'left: 60%; top: 72%;', z: 41, rot: '2deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2"><p class="text-[5px] text-center border-b border-dashed mb-1 font-bold">RED WIFI YATE AURELIA</p><p class="text-[5px] leading-tight">> 02:30 TRANSFERENCIA DE 50.000 € DESDE MATTEO RICCI A THORNE ENTERPRISES.<br>IP ORIGEN: Camarote Master. Vinculada por BT a Apple Watch de Chloe.</p></div>`
+                    },
+                    {
+                        id: 'cerraduras', day: 4, title: 'Log de Dispensario', pos: 'left: 65%; top: 25%;', z: 43, rot: '6deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2 flex flex-col justify-center"><span class="font-bold text-[7px] border-b border-slate-600 mb-1">DISPENSARIO ACCESO</span><span class="text-[4px]">01:00 AM APERTURA CON TARJETA LLAVE 02 (Chloe). Falta Lorazepam líquido puro.</span></div>`
+                    }
+                ],
+                modalContent: {
+                    victim: { title: "Marco Rossi (40)", subtitle: "Ficha del Caso de Alta Mar", text: "<p>Empresario del Bitcoin recuperado descalzo por un barco pesquero a las 06:45 AM en Ibiza. El Capitán Thorne reportó la desaparición a las 07:00 AM.</p>" },
+                    autopsy: { title: "Informe Médico Forense", subtitle: "Instituto de Medicina Legal", text: "<p>Ahogamiento mecánico en agua dulce con niveles brutales de <strong>cloro residual (5 ppm)</strong> y estabilizadores de pH. Es imposible que se haya ahogado en el océano. Presenta una contusión craneal por golpe en la zona occipital con cristal grueso.</p>" },
+                    watch: { title: "Registro Técnico del Jacuzzi", subtitle: "Yate Aurelia", text: "<p>A las 20:30 hrs del 14 de Julio, el jacuzzi de agua dulce del Sun Deck recibió una orden de 'Cloración de Choque' de forma manual. Quienquiera que ingresó al jacuzzi después de medianoche estuvo expuesto a concentraciones altísimas de cloro puro.</p><p class='text-indigo-400 font-bold font-mono text-xs mt-3'>Aplica Luz Ultravioleta para revelar sedimentos químicos.</p>", hiddenText: "REACTIVO QUÍMICO POSITIVO: Concentración extrema de Cloro y pH neutralizado. Manchas hemáticas invisibles a simple vista detectadas en el sumidero del Jacuzzi." },
+                    sofia: { title: "Chloe St. James (28)", subtitle: "Pareja de la Víctima", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>DECOMISO:</strong> Apple Watch S (MAC 88:F3:B2). 1.58m, 54kg.</p><p><strong>Testimonio:</strong> 'Marco estaba insoportable bebiendo champán. A la 1:30 AM bajé sola a mi Camarote Master y me fui a dormir. No escuché nada debido al aislamiento acústico militar de los camarotes. Me enteré de todo por la mañana.'</p>" },
+                    carlos: { title: "Matteo Ricci (35)", subtitle: "Socio de Negocios", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>DECOMISO MÓVIL:</strong> Pixel (MAC CC:33).</p><p><strong>Testimonio:</strong> 'Me quedé con él hasta la 1:45 AM en el Sun Deck. Marco estaba borracho, me gritó paranoico que le robaba sus criptomonedas y me amenazó con tirarme al mar. Bajé a mi camarote VIP, pasé llave y me dormí. Nunca volví a subir.'" },
+                    capitan: { title: "Capitán Elias Thorne (55)", subtitle: "Comandante del Yate", text: "<p><strong>Testimonio:</strong> 'Estuvimos estáticos en coordenadas GPS bajo piloto automático toda la noche para la fiesta de celebración de Marco. Yo estuve en el puente de mando monitoreando el radar y no detecté anomalías. Apagué el circuito CCTV de las cubiertas exteriores a las 22:00 por orden directa de Marco para su privacidad. Tengo su firma en la bitácora.'</p>" },
+                    bank: { title: "Borrador de Fideicomiso", subtitle: "Borrador Inmobiliario y Financiero", text: "<p class='font-mono p-4 bg-white text-black border-2 border-slate-400 rounded text-xs'>Urgente: Rescisión de Acuerdos de Convivencia y Corte de Tarjetas.<br>Nota a mano de Marco en tinta azul: <em>'Mañana a las 08:00 AM le corto el grifo para siempre. Cero dinero.'</em></p><p class='text-xs text-slate-400 mt-2 italic'>Nota de los investigadores: Chloe St. James iba a ser abandonada en el siguiente puerto sin compensación financiera de ningún tipo, perdiéndolo todo.</p>" },
+                    telemetria_reloj: { title: "Telemetría de Reloj Inteligente", subtitle: "Registro Físico de Chloe (MAC: 88:F3:B2)", text: "<p class='text-xs text-slate-400 mb-3'>Los sensores biométricos de los relojes Apple Watch no mienten. A continuación se detalla la telemetría de Chloe St. James extraída de los servidores de Apple Cloud en el período crítico:</p>" },
+                    barra: { title: "Evidencia de Barra y Hielera", subtitle: "Criminalística Forense", text: "<p>Se recuperó una botella de champán gigante de 6 litros 'Le Roi' en la barra exterior. Presenta una fractura en su base. Asimismo, se reportaron desaparecidas las pinzas de hielo de la barra. Al vaciar la hielera, se descubrió en el fondo una esquirla de cristal rota que coincide milimétricamente con la base de la botella fracturada. La esquirla contiene cabellos y tejido hemático de Marco Rossi.</p>" },
+                    router: { title: "Registrador de Datos de Travesía (VDR)", subtitle: "Forensea Mecánica de Navegación", text: "<p class='text-xs bg-slate-950 p-3 font-mono border border-slate-800 rounded text-slate-300'><strong>LOG REVELADOR:</strong> Los motores del yate se activaron de forma manual entre las 02:00 y las 02:15 AM. El barco se desplazó 1.5 millas náuticas hacia una zona de corrientes rápidas. El Capitán Thorne mintió deliberadamente en sus declaraciones al afirmar que el yate estuvo estático toda la noche.</p>" },
+                    banco_wifi: { title: "Auditoría de Transacciones Digitales", subtitle: "SWIFT Forensea", text: "<p class='font-mono p-3 bg-black text-green-400 text-xs rounded border border-green-800'>> 02:30 AM: SWIFT Transferencia de 50.000 € desde Wallet de Matteo Ricci a Thorne Enterprises.</p><p class='mt-2'>Análisis de IP: La transferencia NO se originó desde el teléfono de Matteo. La transacción digital se originó desde el punto de acceso WiFi del **Camarote Master** (el camarote de Chloe), usando el dispositivo emparejado por Bluetooth al Apple Watch de Chloe. Chloe intentó incriminar a Matteo Ricci y usó su dinero para pagar al Capitán por su complicidad y movimiento del barco.</p>" },
+                    cerraduras: { title: "Log de Seguridad del Dispensario Médico", subtitle: "Cerraduras Magnéticas", text: "<p>A la 01:00 AM se registra la apertura magnética del dispensario de la Dra. Lena Vargas. El acceso se realizó con la **Tarjeta Llave 02**, la cual había sido entregada originalmente a Chloe St. James como invitada especial. Se constató la desaparición de 2 viales de Lorazepam líquido, el cual fue empleado para drogar a Marco antes de golpearlo y ahogarlo.</p>" }
+                }
+            },
+            don_ernesto: {
+                title: "¿Qué le pasó a Don Ernesto?",
+                difficulty: "LEYENDA",
+                badgeClass: "bg-blue-800",
+                music: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Grave%20Blow.mp3",
+                description: "Don Ernesto Valderrama es hallado muerto en el interior de un tanque hermético de vino.",
+                dayTitles: {
+                    1: "DÍA 1: ASFIXIA EN EL TANQUE DE VINO",
+                    2: "DÍA 2: COARTADAS BAJO ANÁLISIS",
+                    3: "DÍA 3: TESTAMENTO, SEGURO Y LODOS QUÍMICOS",
+                    4: "DÍA 4: TELEMETRÍA ELECTRÓNICA SILENCIOSA"
+                },
+                storyDescriptions: {
+                    1: "DÍA 1 (LA ESCENA): Ernesto es hallado muerto en el Tanque 4 de la Bodega Antigua. El gas CO2 fue letal. No obstante, la escotilla solo se puede cerrar por fuera. El reloj de Ernesto se detuvo a las 23:55.",
+                    2: "DÍA 2 (INTERROGATORIOS): El contable Rodrigo Pérez, la agrónoma Isabella, la hija Victoria y el enólogo jefe Mateo Ruiz testifican ante el fiscal.",
+                    3: "DÍA 3 (SEGUROS Y LODOS): Sale a la luz un borrador de testamento que cancelaba una millonaria póliza de seguros de vida y declaraba heredero al enólogo Mateo. Analiza el óxido de hierro sintético en las botas de Victoria.",
+                    4: "DÍA 4 (LA PRUEBA DEFINITIVA): Analiza la telemetría del sedán híbrido de Rodrigo Pérez, el log de patentes de Mateo Ruiz y la escotilla pericial."
+                },
+                evidence: [
+                    {
+                        id: 'victim', day: 1, title: 'Tanque de Fermentación', pos: 'left: 41%; top: 6%;', z: 10, sensitive: true,
+                        isImage: true, src: 'evidence_images/scene_wine_tank.png'
+                    },
+                    {
+                        id: 'autopsy', day: 1, title: 'Informe Forense CO2', pos: 'left: 12%; top: 12%;', z: 11, rot: '-2deg', sensitive: true,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2 flex flex-col justify-center"><p class="text-[6px] text-red-500 font-bold border-b border-slate-700 pb-1 mb-1">REPORTE FORENSE COLCHAGUA</p><p class="text-[5px] leading-tight text-slate-300">Asfixia por CO2. Entrada estimada al tanque: 23:35. Muerte por asfixia completada en 10 minutos (23:45). Reloj de bolsillo detenido a las 23:55 por la extrema humedad del vino residual.</p></div>`
+                    },
+                    {
+                        id: 'watch', day: 1, title: 'Declaración Victoria', pos: 'left: 72%; top: 10%;', z: 12, rot: '3deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] font-bold border-b border-dashed pb-1 mb-1">Victoria Valderrama</p><p class="text-[4px] leading-tight text-slate-800">Tuvimos una discusión terrible a las 20:00 por la quiebra. A las 23:30 fui a caminar, vi a mi padre en la pasarela del Tanque 4 solo y pensativo. Di media vuelta y me acosté.</p></div>`
+                    },
+                    {
+                        id: 'sofia', day: 2, title: 'Rodrigo Pérez (Contable)', pos: 'left: 11%; top: 40%;', z: 20, rot: '-3deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/rodrigo_perez.png'
+                    },
+                    {
+                        id: 'carlos', day: 2, title: 'Mateo Ruiz (Enólogo)', pos: 'left: 43%; top: 45%;', z: 21, rot: '2deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/mateo_ruiz.png'
+                    },
+                    {
+                        id: 'garrido', day: 2, title: 'Julián Garrido (Vecino)', pos: 'left: 76%; top: 42%;', z: 22, rot: '-2deg', sensitive: false,
+                        isImage: true, src: 'evidence_images/julian_garrido.png'
+                    },
+                    {
+                        id: 'bank', day: 3, title: 'Borrador Testamento', pos: 'left: 14%; top: 70%;', z: 30, rot: '4deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2"><p class="text-[5px] font-bold border-b border-dashed pb-1 mb-1">NUEVO TESTAMENTO</p><p class="text-[4px] leading-tight">Enviado por Don Ernesto a las 18:45.<br>Reconocimiento de paternidad de Mateo Ruiz. Cancelación de Póliza Corporativa de 10 Millones de euros al día siguiente a las 09:00 AM.</p></div>`
+                    },
+                    {
+                        id: 'botas_victoria', day: 3, title: 'Botas de Victoria', pos: 'left: 38%; top: 76%;', z: 31, rot: '5deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] font-bold border-b border-slate-600 pb-1">ANÁLISIS DE MUESTRA 03</p><p class="text-[4px] leading-tight text-slate-300">Botas de Senderismo: Lodo rojo de la Bodega Antigua.<br><span class="text-red-500 font-bold">ALERTA: Concentración de 10% de ÓXIDO DE HIERRO SINTÉTICO (Químico industrial plantado artificialmente).</span></p></div>`
+                    },
+                    {
+                        id: 'seguro', day: 3, title: 'Póliza de 10M EUR', pos: 'left: 80%; top: 76%;', z: 32, rot: '1deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-receipt w-full h-full p-2"><h4 class="font-black text-[7px] leading-none mb-1 text-center border-b border-dashed pb-1">PÓLIZA CORPORATIVA</h4><p class="text-[4px] text-justify leading-tight">Beneficiario: Bodega Valderrama (Cubre deudas administradas por Rodrigo). NULA EN CASO DE SUICIDIO.</p></div>`
+                    },
+                    {
+                        id: 'lector_matricula', day: 4, title: 'Log Lector Matrículas', pos: 'left: 10%; top: 10%;', z: 40, rot: '-1deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] leading-tight text-slate-300">> LECTOR MUNICIPAL ACCESO:<br>> 23:00 SALIDA Todoterreno Mateo Ruiz.<br>> 23:40 ENTRADA Todoterreno Mateo Ruiz.<br>> 00:00 SALIDA Todoterreno Mateo Ruiz.</p></div>`
+                    },
+                    {
+                        id: 'telemetria_sedan', day: 4, title: 'Onboard Sedán Híbrido', pos: 'left: 60%; top: 72%;', z: 41, rot: '2deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-terminal w-full h-full p-2 flex flex-col justify-center"><p class="text-[5px] font-bold border-b border-green-800 pb-1 mb-1">RODRIGO SEDÁN</p><p class="text-[4px] leading-tight text-green-400">> 23:25 Encendido EV (100% Eléctrico silencioso)<br>> 23:35 Estacionamiento: Rampa Nave Antigua.<br>> 23:58 Encendido EV de retorno.</p></div>`
+                    },
+                    {
+                        id: 'escotilla_peritaje', day: 4, title: 'Peritaje Escotilla', pos: 'left: 65%; top: 25%;', z: 43, rot: '6deg', sensitive: false,
+                        isImage: false, cssContent: `<div class="texture-medical w-full h-full p-2 flex flex-col justify-center"><span class="font-bold text-[7px] border-b border-slate-600 mb-1">BISEGRA Y PASARELA</span><span class="text-[4px] leading-tight">Huella parcial lisa talla 43 (sin suela, calzado envuelto en funda lisa). Perno de escotilla con trozo rasgado de polipropileno azul.</span></div>`
+                    }
+                ],
+                modalContent: {
+                    victim: { title: "Don Ernesto Valderrama (70)", subtitle: "Ficha del Caso del Viñedo", text: "<p>Cuerpo hallado sin violencia externa en el fondo del Tanque de Acero 4 de la Nave Antigua. Asfixia por dióxido de carbono residual de la bodega.</p>" },
+                    autopsy: { title: "Reporte de Asfixia por Gas CO2", subtitle: "Medicina Forense Santa Cruz", text: "<p>Asfixia severa por gas. Concentraciones de dióxido de carbono letales. Ernesto ingresó vivo al tanque alrededor de las <strong>23:35</strong>. Perdió el conocimiento y falleció en 10 minutos (23:45). Reloj de bolsillo detenido a las 23:55 por humedad.</p>" },
+                    watch: { title: "Testimonio de la Hija", subtitle: "Declaración de Victoria", text: "<p>Victoria admite que tuvo una violenta discusión con su padre por la quiebra inminente del viñedo a las 20:00. Admitió haber caminado cerca de la Nave Antigua a las 23:30 y haber visto a Ernesto en la pasarela. Asegura que dio la vuelta por rabia y pena y se fue a su cama en la casona.</p>" },
+                    sofia: { title: "Rodrigo Pérez (55)", subtitle: "Abogado y Contable de la Familia", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>DETALLES:</strong> Calza 43. Fanático extremo de la higiene. Odia el lodo. Siempre exige usar fundas de polipropileno azul para proteger sus zapatos italianos.</p><p><strong>Testimonio:</strong> 'Estuve triturando y quemando papeles fiscales comprometedores en mi oficina hasta las 22:00. Luego me marché directamente a mi hotel en el pueblo y no salí en toda la noche. Jamás iría a esa asquerosa nave húmeda de noche.'</p>" },
+                    carlos: { title: "Mateo Ruiz (30)", subtitle: "Enólogo Jefe de la Bodega", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>INFORMACIÓN:</strong> Botas de trabajo con tierra caliza y restos de uva. Hijo biológico no reconocido de Ernesto.</p><p><strong>Testimonio:</strong> 'Ernesto me abrazó a las 22:30 y me dijo que todo se resolvería mañana. Me fui a mi casa a las 23:00. Tuve que volver a las 23:40 a recoger un cuaderno al laboratorio en el edificio moderno y me fui definitivamente a medianoche. Nunca estuve en la Nave Antigua.'</p>" },
+                    garrido: { title: "Julián Garrido (68)", subtitle: "Propietario Vecino", text: "<p class='text-xs bg-slate-950 p-3 font-mono mb-2 rounded border border-slate-800 text-slate-300'><strong>INFORMACIÓN:</strong> Artritis severa, se desplaza con bastón.</p><p><strong>Testimonio:</strong> 'Odiaba a Ernesto porque nos robaba el agua del río subterráneo. Volé mi dron agrícola con cámara térmica a las 01:00 AM para ver si regaba sus cultivos de noche. Pero es físicamente imposible que un viejo de 68 años con artritis suba escaleras metálicas de 4 metros y empuje a Ernesto a un tanque de metal.'" },
+                    bank: { title: "Borrador de Testamento de Ernesto", subtitle: "Mensaje de Correo Recuperado", text: "<p>Ernesto le envió este borrador a las 18:45 del 20 de Septiembre a Rodrigo Pérez. Planeaba reconocer oficialmente a Mateo Ruiz como su hijo y heredero legítimo del viñedo a las 9:00 AM del día siguiente. Asimismo, ordenaba la <strong>cancelación inmediata de la póliza de vida corporativa de 10 millones de euros</strong> por ser demasiado costosa.</p>" },
+                    botas_victoria: { title: "Análisis Forense de Lodos Químicos", subtitle: "Muestra de Calzado Victoria", text: "<p>Se confiscaron las botas de senderismo de Victoria. Las suelas tenían lodo rojo coincidente con la Nave Antigua. No obstante, el peritaje arrojó una concentración del **10% de Óxido de Hierro Sintético (polvo industrial puro)**. Alguien aplicó intencionalmente este químico artificial a las botas de Victoria para fabricar una prueba falsa e incriminarla en el asesinato.</p>" },
+                    seguro: { title: "Póliza Corporativa de 10 Millones", subtitle: "Contrato de Cobertura de Deudas", text: "<p>La póliza corporativa de 10,000,000 EUR tenía como beneficiaria directa a la administración contable de la Bodega (manejada por Rodrigo Pérez) para cubrir las deudas impositivas y de los acreedores. La póliza tiene una cláusula restrictiva: **Queda anulada si el fallecimiento del asegurado es catalogado oficialmente como suicidio**.</p>" },
+                    lector_matricula: { title: "Lector Municipal de Accesos Perimetrales", subtitle: "Control de Matrículas", text: "<p>El sistema de vigilancia vial municipal detectó el paso del todoterreno de Mateo Ruiz. Salió a las 23:00 hrs, regresó a las 23:40 hrs (para buscar el cuaderno en el laboratorio) y se marchó del recinto finalmente a las 00:00 hrs de la medianoche.</p>" },
+                    telemetria_sedan: { title: "Onboard Diagnóstico Híbrido Premium", subtitle: "Caja Negra del Vehículo de Rodrigo (Matrícula Capital)", text: "<p class='text-xs text-slate-400 mb-3'>La caja negra de a bordo del sedán de Rodrigo Pérez registra la desactivación del motor a combustión y la activación forzada del motor eléctrico EV (modo silencioso, no levanta nubes de polvo y viaja sin hacer el menor ruido):</p>" },
+                    escotilla_peritaje: { title: "Peritaje de Escotilla de Fermentación", subtitle: "Criminalística de Campo", text: "<p class='text-xs text-slate-400 mb-3'>Reconstrucción pericial de la escotilla superior del Tanque 4 de la Nave Antigua. La pasarela metálica se encontraba a 4 metros de altura y la escotilla solo puede girarse de forma manual desde el exterior:</p>" }
+                }
+            }
+        };
+
+        let activeCase = 'argentum';
+        let currentDay = 1;
+
+        // --- SISTEMA DE SELECCIÓN DE CASOS ---
+        function selectCase(caseId) {
+            activeCase = caseId;
+            currentDay = 1;
+            strokes = [];
+
+            // Iniciar BGM dinámico del caso al interactuar
+            const bgm = document.getElementById('bgMusic');
+            const caseData = casesDatabase[caseId];
+            
+            if (bgm.src !== caseData.music) {
+                bgm.src = caseData.music;
+                bgm.load();
+            }
+            bgm.volume = 0.3;
+            bgm.play().then(() => {
+                updateMusicButtonState(true);
+            }).catch(e => {
+                console.log("Audio requirió interacción.");
+                updateMusicButtonState(false);
+            });
+
+            document.getElementById('intro-screen').classList.add('hidden');
+            const mainGame = document.getElementById('main-game');
+            mainGame.classList.remove('hidden');
+            mainGame.classList.add('flex');
+
+            // Actualizar Título
+            document.getElementById('game-title').innerText = caseData.title;
+            const caseBadge = document.getElementById('case-badge');
+            caseBadge.innerText = caseData.difficulty;
+            caseBadge.className = `${caseData.badgeClass} text-white text-[10px] font-black uppercase px-2 py-0.5 rounded tracking-wider`;
+
+            // Ocultar dictamen si no es día 4
+            document.getElementById('accusation-panel').classList.add('hidden');
+            document.getElementById('btn-next-day').classList.remove('hidden');
+
+            initApp();
+        }
+
+        function backToMenu() {
+            document.getElementById('main-game').classList.remove('flex');
+            document.getElementById('main-game').classList.add('hidden');
+            document.getElementById('intro-screen').classList.remove('hidden');
+            strokes = [];
+            clearBoard();
+        }
+
+        function initApp() {
+            resizeCanvas();
+            renderBoard();
+            setupAccusationForm();
+        }
+    </script>
+
+    <!-- RENDERIZADOR DILIGENTE DEL TABLERO -->
+    <script>
+        function renderBoard() {
+            const layer = document.getElementById('evidence-layer');
+            if (!layer) return;
+            layer.innerHTML = '';
+
+            const caseData = casesDatabase[activeCase];
+            document.getElementById('day-badge').innerText = caseData.dayTitles[currentDay];
+            document.getElementById('day-description').innerText = caseData.storyDescriptions[currentDay];
+
+            if (currentDay >= 4) {
+                document.getElementById('accusation-panel').classList.remove('hidden');
+                document.getElementById('btn-next-day').classList.add('hidden');
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            }
+
+            caseData.evidence.forEach(ev => {
+                if (ev.day <= currentDay) {
+                    const el = document.createElement('div');
+                    el.className = `absolute polaroid p-2 flex flex-col items-center justify-center cursor-pointer`;
+                    el.style = `${ev.pos} z-index: ${ev.z}; transform: rotate(${ev.rot || '0deg'}); width: 120px;`;
+                    if (window.innerWidth > 768) el.style.width = '140px';
+
+                    const blurClass = ev.sensitive ? 'censored-blur' : 'uncensored';
+                    el.onclick = () => openModal(ev.id);
+
+                    let visualContent = ev.isImage
+                        ? `<img src="${ev.src}" class="w-full h-full object-cover ${blurClass}" referrerpolicy="no-referrer" onerror="window.handleImageError(this, '${ev.title}')" draggable="false">`
+                        : `<div class="w-full h-full ${blurClass}">${ev.cssContent}</div>`;
+
+                    el.innerHTML = `
+                        <div class="absolute -top-3 left-1/2 -translate-x-1/2 text-xl drop-shadow z-10">📌</div>
+                        <div class="w-full h-20 md:h-24 overflow-hidden bg-slate-900 relative border border-slate-300 pointer-events-none">${visualContent}</div>
+                        <span class="mt-1.5 text-[8px] md:text-[9px] font-black text-slate-800 uppercase text-center tracking-tight leading-tight pointer-events-none">${ev.title}</span>
+                    `;
+                    layer.appendChild(el);
+                }
+            });
+        }
+
+        window.handleImageError = function (imgElement, suspectName) {
+            imgElement.outerHTML = `<div class="w-full h-full bg-slate-900 flex flex-col items-center justify-center p-2 text-center border border-slate-700"><span class="text-3xl filter grayscale opacity-50 mb-1">📷</span><span class="text-[8px] text-red-500 font-mono uppercase">Foto Forense</span><span class="text-[9px] text-slate-300 font-bold leading-tight mt-1">${suspectName}</span></div>`;
+        };
+    </script>
+
+    <!-- SISTEMA DE DIBUJO MULTI-CASO (HILO ROJO) -->
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const boardContainer = document.getElementById('board-container');
+        let drawMode = false, isDrawing = false, currentColor = '#f43f5e', brushWidth = 4;
+        let strokes = [], currentStroke = [];
+
+        function resizeCanvas() {
+            const mainGame = document.getElementById('main-game');
+            if (mainGame && mainGame.classList.contains('hidden')) return;
+            const rect = boardContainer.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            redrawCanvas();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function setMode(mode) {
+            drawMode = (mode === 'draw');
+            canvas.classList.toggle('pointer-events-none', !drawMode);
+            canvas.classList.toggle('draw-mode', drawMode);
+            document.getElementById('btn-draw').className = drawMode ? "px-3 py-1.5 rounded bg-slate-600 text-white font-bold text-[10px] uppercase tracking-wider transition shadow-inner" : "px-3 py-1.5 rounded bg-slate-800 text-slate-300 hover:text-white font-bold text-[10px] uppercase tracking-wider transition";
+            document.getElementById('btn-interact').className = !drawMode ? "px-3 py-1.5 rounded bg-red-700 text-white font-bold text-[10px] uppercase tracking-wider transition shadow" : "px-3 py-1.5 rounded bg-slate-800 text-slate-300 hover:text-white font-bold text-[10px] uppercase tracking-wider transition";
+        }
+
+        function getCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
+        }
+
+        function startDrawing(e) {
+            if (!drawMode) return;
+            isDrawing = true;
+            currentStroke = [getCoords(e)];
+        }
+
+        function draw(e) {
+            if (!isDrawing || !drawMode) return;
+            if (e.cancelable) e.preventDefault();
+            const coords = getCoords(e);
+            currentStroke.push(coords);
+            ctx.beginPath();
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = brushWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            const prev = currentStroke[currentStroke.length - 2];
+            ctx.moveTo(prev.x * canvas.width, prev.y * canvas.height);
+            ctx.lineTo(coords.x * canvas.width, coords.y * canvas.height);
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            if (currentStroke.length > 1) strokes.push({ points: currentStroke, color: currentColor, width: brushWidth });
+            currentStroke = [];
+        }
+
+        function redrawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            strokes.forEach(s => {
+                if (s.points.length < 2) return;
+                ctx.beginPath();
+                ctx.strokeStyle = s.color;
+                ctx.lineWidth = s.width;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.moveTo(s.points[0].x * canvas.width, s.points[0].y * canvas.height);
+                for (let i = 1; i < s.points.length; i++) {
+                    ctx.lineTo(s.points[i].x * canvas.width, s.points[i].y * canvas.height);
+                }
+                ctx.stroke();
+            });
+        }
+
+        function undoStroke() {
+            strokes.pop();
+            redrawCanvas();
+        }
+
+        function clearBoard() {
+            strokes = [];
+            redrawCanvas();
+        }
+
+        canvas.addEventListener('pointerdown', startDrawing);
+        canvas.addEventListener('pointermove', draw);
+        canvas.addEventListener('pointerup', stopDrawing);
+        canvas.addEventListener('pointercancel', stopDrawing);
+    </script>
+
+    <!-- MODAL DE EVIDENCIAS Y SUS WIDGETS DILIGENTES INTERACTIVOS -->
+    <script>
+        let isUnblurred = false;
+
+        function openModal(id) {
+            if (drawMode) return;
+            const caseData = casesDatabase[activeCase];
+            const evConfig = caseData.evidence.find(e => e.id === id);
+            const data = caseData.modalContent[id];
+            isUnblurred = false;
+
+            const target = document.getElementById('modal-visual-target');
+            document.getElementById('uv-layer').classList.add('hidden');
+            const blurClass = evConfig.sensitive ? 'censored-blur' : 'uncensored';
+
+            // --- DECORADORES E INTERACTIVOS EXTRAORDINARIOS POR CASO/EVIDENCIA ---
+            if (evConfig.isImage) {
+                target.innerHTML = `<img src="${evConfig.src}" class="w-full h-full object-cover ${blurClass} shadow-2xl" id="modal-content-visual" referrerpolicy="no-referrer" onerror="window.handleImageError(this, '${evConfig.title}')" draggable="false">`;
+            } else {
+                target.innerHTML = `<div class="w-full h-full ${blurClass} overflow-y-auto" id="modal-content-visual"><div class="transform scale-[1.1] md:scale-125 origin-top-left p-4">${evConfig.cssContent}</div></div>`;
+            }
+
+            // Inyección de Contenido e interactivos especializados en el LADO DERECHO
+            let injectedHTML = `
+                <span class="text-red-500 text-[10px] font-black uppercase tracking-widest font-mono">${data.subtitle}</span>
+                <h3 class="text-2xl md:text-3xl font-bold text-white mb-3 leading-tight font-mono">${data.title}</h3>
+                <div class="text-sm text-slate-300 space-y-3 leading-relaxed" id="modal-text-body">${data.text}</div>
+            `;
+
+            // --- INTERACTIVO CASO 2 (SMARTWATCH TELEMETRY): GRÁFICO SVG ANIMADO ---
+            if (activeCase === 'marco_rossi' && id === 'telemetria_reloj') {
+                injectedHTML += `
+                    <div class="mt-4 p-4 bg-slate-950 border border-emerald-950 rounded-xl space-y-3">
+                        <span class="text-emerald-400 font-bold text-xs font-mono block">📊 EXTRACCIÓN TELEMÉTRICA BIOMÉTRICA</span>
+                        <div class="h-44 w-full relative">
+                            <!-- Heartbeat Line Graph (SVG) -->
+                            <svg class="w-full h-full" viewBox="0 0 200 100">
+                                <!-- Grid Lines -->
+                                <line x1="0" y1="20" x2="200" y2="20" stroke="#1e293b" stroke-width="0.5" stroke-dasharray="2" />
+                                <line x1="0" y1="50" x2="200" y2="50" stroke="#1e293b" stroke-width="0.5" stroke-dasharray="2" />
+                                <line x1="0" y1="80" x2="200" y2="80" stroke="#1e293b" stroke-width="0.5" stroke-dasharray="2" />
+
+                                <!-- Heart Rate Path (Red) -->
+                                <path class="svg-draw-path" d="M 10 80 L 40 80 L 60 78 L 90 20 L 120 15 L 150 75 L 190 76" fill="none" stroke="#ef4444" stroke-width="2" />
+                                
+                                <!-- Altimeter Path (Blue) -->
+                                <path class="svg-draw-path" d="M 10 90 L 40 90 L 60 40 L 120 40 L 150 90 L 190 90" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="1" />
+
+                                <!-- Text Annotations -->
+                                <text x="10" y="70" fill="#94a3b8" font-size="5" font-family="monospace">01:25 (70 bpm)</text>
+                                <text x="65" y="25" fill="#ef4444" font-size="5" font-family="monospace" font-weight="bold">01:57 (168 bpm! Arrastre)</text>
+                                <text x="50" y="48" fill="#3b82f6" font-size="5" font-family="monospace">Subida Cubierta (+4.2m)</text>
+                                <text x="145" y="85" fill="#3b82f6" font-size="5" font-family="monospace">Descenso (-4.2m)</text>
+                            </svg>
+                        </div>
+                        <p class="text-[10px] text-slate-400 font-mono leading-normal">
+                            *Nota: El pico de 168 pulsaciones y el patrón acelerométrico coinciden exactamente con el esfuerzo de levantar y arrastrar un peso muerto de 80 kg a las 01:57 AM.*
+                        </p>
+                    </div>
+                `;
+            }
+
+            // --- INTERACTIVO CASO 3 (DON ERNESTO - VEHÍCULO TELEMETRÍA): ORDENADOR A BORDO ---
+            if (activeCase === 'don_ernesto' && id === 'telemetria_sedan') {
+                injectedHTML += `
+                    <div class="mt-4 p-4 bg-slate-950 border border-blue-950 rounded-xl space-y-3 font-mono">
+                        <span class="text-blue-400 font-bold text-xs block">💻 ORDENADOR A BORDO DIAGNÓSTICO</span>
+                        <div class="h-44 w-full bg-slate-950 border border-slate-800 rounded-lg p-2 flex flex-col justify-between text-[9px] relative overflow-hidden">
+                            <!-- Background Map Path -->
+                            <div class="absolute inset-0 opacity-15 pointer-events-none">
+                                <svg class="w-full h-full" viewBox="0 0 200 100">
+                                    <path d="M10,20 Q50,40 100,20 T190,80" fill="none" stroke="#38bdf8" stroke-width="4"/>
+                                    <circle cx="10" cy="20" r="5" fill="#ef4444"/>
+                                    <circle cx="190" cy="80" r="5" fill="#22c55e"/>
+                                </svg>
+                            </div>
+                            <div class="flex justify-between border-b border-slate-800 pb-1">
+                                <span class="text-slate-400">LOG-DIAG: EV_MODE_ACTIVO</span>
+                                <span class="text-blue-500 animate-pulse">● SAT_CONN</span>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="text-slate-300">> 23:25 - Arranque Eléctrico EV forzado manualmente.</p>
+                                <p class="text-slate-300">> 23:35 - GPS Coordenadas: <strong>39.12°N 1.56°E</strong> (Rampa Nave Antigua).</p>
+                                <p class="text-slate-300">> Velocidad Media: 12 km/h. Emisión de Ruido: 0 dB.</p>
+                                <p class="text-red-500 font-bold">> 23:58 - Movimiento EV en reversa silenciosa.</p>
+                            </div>
+                            <div class="text-slate-500 text-[8px]">
+                                VEHÍCULO: SEDÁN PREMIUM HÍBRIDO (TIPO LEASING CAPITAL)
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-normal">
+                            *Nota forense: Al forzar el modo 100% eléctrico EV, el asesino pudo aproximar el sedán a la bodega antigua sin emitir ningún sonido ni levantar nubes de polvo calizo.*
+                        </p>
+                    </div>
+                `;
+            }
+
+            // --- INTERACTIVO CASO 3 (DON ERNESTO - ESCUTILA SCANNER): COMPARADOR DE HUELLAS ---
+            if (activeCase === 'don_ernesto' && id === 'escotilla_peritaje') {
+                injectedHTML += `
+                    <div class="mt-4 p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-3">
+                        <span class="text-red-400 font-bold text-xs font-mono block">🔎 SCANNER DE CALZADO FORENSE</span>
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                            <div class="bg-slate-900 p-2 rounded border border-slate-800 flex flex-col items-center">
+                                <span class="text-[8px] text-slate-400 uppercase font-mono block mb-1">Muestra de Pasarela</span>
+                                <svg class="w-16 h-24" viewBox="0 0 40 80">
+                                    <!-- Smooth shoe outline cover -->
+                                    <ellipse cx="20" cy="30" rx="12" ry="25" fill="none" stroke="#f43f5e" stroke-width="1.5"/>
+                                    <ellipse cx="20" cy="62" rx="10" ry="12" fill="none" stroke="#f43f5e" stroke-width="1.5"/>
+                                    <rect x="18" y="44" width="4" height="10" fill="none" stroke="#f43f5e" stroke-width="1.5"/>
+                                    <text x="7" y="43" fill="#ef4444" font-size="4" font-family="monospace">LISA TALLA 43</text>
+                                </svg>
+                            </div>
+                            <div class="bg-slate-900 p-2 rounded border border-slate-800 flex flex-col items-center">
+                                <span class="text-[8px] text-slate-400 uppercase font-mono block mb-1">Rodrigo Pérez (Zapatos + Funda)</span>
+                                <svg class="w-16 h-24" viewBox="0 0 40 80">
+                                    <ellipse cx="20" cy="30" rx="12" ry="25" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+                                    <ellipse cx="20" cy="62" rx="10" ry="12" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+                                    <rect x="18" y="44" width="4" height="10" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+                                    <text x="6" y="43" fill="#38bdf8" font-size="4" font-family="monospace">POLIPROPILENO T43</text>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-400 font-mono leading-normal">
+                            *Resultado: Coincidencia morfológica absoluta del 99.8%. El calzado de Rodrigo Pérez talla 43 envuelto en fundas plásticas deja exactamente esta huella lisa.*
+                        </p>
+                    </div>
+                `;
+            }
+
+            document.getElementById('modal-content').innerHTML = injectedHTML;
+
+            const actionsBox = document.getElementById('modal-actions');
+            actionsBox.innerHTML = '';
+
+            if (evConfig.sensitive) {
+                actionsBox.innerHTML += `<button onclick="toggleCensorshipBlur()" id="btn-censor" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded border border-slate-600 transition shadow">👁️ Levantar Filtro de Privacidad</button>`;
+            }
+            if (id === 'autopsy' || id === 'watch') {
+                actionsBox.innerHTML += `<button onclick="activarFiltroUV('${data.hiddenText || ''}')" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded font-mono uppercase transition shadow">🔦 Activar Escáner UV</button>`;
+            }
+
+            const modal = document.getElementById('modal-container');
+            modal.classList.remove('hidden');
+            setTimeout(() => { modal.classList.remove('opacity-0'); }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal-container');
+            modal.classList.add('opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function toggleCensorshipBlur() {
+            const visualElement = document.getElementById('modal-content-visual');
+            const btn = document.getElementById('btn-censor');
+            isUnblurred = !isUnblurred;
+            if (isUnblurred) {
+                visualElement.classList.replace('censored-blur', 'uncensored');
+                btn.innerHTML = "🔒 Restaurar Filtro de Privacidad";
+            } else {
+                visualElement.classList.replace('uncensored', 'censored-blur');
+                btn.innerHTML = "👁️ Levantar Filtro de Privacidad";
+            }
+        }
+
+        function activarFiltroUV(hiddenText) {
+            const visual = document.getElementById('modal-content-visual');
+            const uv = document.getElementById('uv-layer');
+            if (uv.classList.contains('hidden')) {
+                uv.classList.remove('hidden');
+                visual.classList.add('uv-activated');
+                const body = document.getElementById('modal-text-body');
+                if (hiddenText && !body.innerHTML.includes('POSITIVO:')) {
+                    body.innerHTML += `<p class="mt-4 p-3 bg-indigo-950 border border-indigo-500 text-indigo-300 font-bold font-mono text-[11px] shadow-[0_0_15px_rgba(99,102,241,0.4)] uppercase leading-relaxed animate-pulse">>>> DETECCIÓN UV:<br>${hiddenText}</p>`;
+                }
+            } else {
+                uv.classList.add('hidden');
+                visual.classList.remove('uv-activated');
+            }
+        }
+    </script>
+
+    <!-- SISTEMA DE EVALUACIONES Y PREGUNTAS DIARIAS DINÁMICAS -->
+    <script>
+        function openDailyChallenge() {
+            const modal = document.getElementById('challenge-modal');
+            const dayNum = document.getElementById('challenge-day-num');
+            const question = document.getElementById('challenge-question');
+            const inputArea = document.getElementById('challenge-input-area');
+            const errorMsg = document.getElementById('challenge-error');
+
+            errorMsg.classList.add('hidden');
+            dayNum.innerText = currentDay;
+
+            // Inyección de preguntas y formularios interactivos dependiendo del caso y del día activo
+            if (activeCase === 'argentum') {
+                if (currentDay === 1) {
+                    question.innerText = "¿A qué hora EXACTA el asesino vertió el veneno en la taza de té, sabiendo que Arturo Montenegro falleció a las 22:22 y el veneno demora 12 minutos exactos?";
+                    inputArea.innerHTML = `
+                        <label class="block text-emerald-400 text-xs font-bold mb-1">Hora exacta (HH:MM):</label>
+                        <input type="time" id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none">
+                    `;
+                } else if (currentDay === 2) {
+                    question.innerText = "De las coartadas e interrogatorios del día de hoy, ¿qué sospechosa asegura que NUNCA bajó a la biblioteca en toda la noche?";
+                    inputArea.innerHTML = `
+                        <select id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none text-sm">
+                            <option value="">Seleccione al sospechoso...</option>
+                            <option value="carlos">Carlos Vega</option>
+                            <option value="sofia">Sofía Montenegro</option>
+                            <option value="elena">Elena Rivas</option>
+                        </select>
+                    `;
+                } else if (currentDay === 3) {
+                    question.innerText = "Sabiendo que el periódico reportó el cierre del cine por falla de luz, ¿cuál era la verdadera urgencia por la que Sofía Montenegro se marchó a las 21:30?";
+                    inputArea.innerHTML = `
+                        <select id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none text-sm">
+                            <option value="">Seleccione la razón...</option>
+                            <option value="amante">Iba a reunirse con un prestamista</option>
+                            <option value="vuelo">Iba a huir en avión del país</option>
+                            <option value="casino">Iba al Casino Royale acuciada por deudas y embargo inminente</option>
+                        </select>
+                    `;
+                }
+            } else if (activeCase === 'marco_rossi') {
+                if (currentDay === 1) {
+                    question.innerText = "Según el análisis pulmonar forense (salinidad menor a 0.5% y 5 ppm de cloro), ¿en qué instalación de agua dulce del yate ocurrió realmente el ahogamiento?";
+                    inputArea.innerHTML = `
+                        <select id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none text-sm">
+                            <option value="">Seleccione la instalación...</option>
+                            <option value="piscina">Piscina de la cubierta</option>
+                            <option value="ducha">Ducha de tripulación</option>
+                            <option value="jacuzzi">Jacuzzi exterior (Sun Deck)</option>
+                            <option value="banera">Bañera del Camarote VIP</option>
+                        </select>
+                    `;
+                } else if (currentDay === 2) {
+                    question.innerText = "Al fondo de la hielera se recuperó un elemento roto crítico con ADN y cabello de Marco Rossi. ¿De qué objeto se trata?";
+                    inputArea.innerHTML = `
+                        <select id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none text-sm">
+                            <option value="">Seleccione el objeto...</option>
+                            <option value="esquirla">Esquirla de cristal rota de botella de champaña</option>
+                            <option value="cenicero">Cenicero de cristal tallado</option>
+                            <option value="pinzas">Pinzas metálicas de barra</option>
+                        </select>
+                    `;
+                } else if (currentDay === 3) {
+                    question.innerText = "Revisando el borrador del acuerdo de rescisión del fideicomiso, ¿a qué hora exacta de la mañana siguiente iba Marco Rossi a cortar todo el grifo y tarjetas compartidas a Chloe?";
+                    inputArea.innerHTML = `
+                        <label class="block text-emerald-400 text-xs font-bold mb-1">Hora exacta (HH:MM):</label>
+                        <input type="time" id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none">
+                    `;
+                }
+            } else if (activeCase === 'don_ernesto') {
+                if (currentDay === 1) {
+                    question.innerText = "Según el informe de autopsia, ¿a qué hora exacta ingresó Don Ernesto Valderrama con vida al Tanque de Fermentación?";
+                    inputArea.innerHTML = `
+                        <label class="block text-emerald-400 text-xs font-bold mb-1">Hora exacta (HH:MM):</label>
+                        <input type="time" id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none">
+                    `;
+                } else if (currentDay === 2) {
+                    question.innerText = "En el perno/bisagra de la escotilla se recuperó un plástico. ¿De qué material sanitario/industrial de laboratorio está compuesto?";
+                    inputArea.innerHTML = `
+                        <select id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none text-sm">
+                            <option value="">Seleccione el material...</option>
+                            <option value="latex">Látex quirúrgico</option>
+                            <option value="neopreno">Neopreno sintético</option>
+                            <option value="polipropileno">Polipropileno (funda protectora de zapatos)</option>
+                        </select>
+                    `;
+                } else if (currentDay === 3) {
+                    question.innerText = "Ernesto envió un borrador indicando quién iba a ser legalmente reconocido como su hijo y heredero universal. ¿Quién es?";
+                    inputArea.innerHTML = `
+                        <select id="ans-day" class="w-full bg-slate-950 border border-emerald-800 rounded p-2 text-white outline-none text-sm">
+                            <option value="">Seleccione al heredero...</option>
+                            <option value="rodrigo">Rodrigo Pérez</option>
+                            <option value="mateo">Mateo Ruiz (Enólogo Jefe)</option>
+                            <option value="victoria">Victoria Valderrama</option>
+                        </select>
+                    `;
+                }
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeChallengeModal() {
+            document.getElementById('challenge-modal').classList.add('hidden');
+        }
+
+        function validateChallenge() {
+            const errorMsg = document.getElementById('challenge-error');
+            let isCorrect = false;
+            const ansVal = document.getElementById('ans-day').value;
+
+            if (activeCase === 'argentum') {
+                if (currentDay === 1 && ansVal === '22:10') isCorrect = true;
+                if (currentDay === 2 && ansVal === 'elena') isCorrect = true;
+                if (currentDay === 3 && ansVal === 'casino') isCorrect = true;
+            } else if (activeCase === 'marco_rossi') {
+                if (currentDay === 1 && ansVal === 'jacuzzi') isCorrect = true;
+                if (currentDay === 2 && ansVal === 'esquirla') isCorrect = true;
+                if (currentDay === 3 && ansVal === '08:00') isCorrect = true;
+            } else if (activeCase === 'don_ernesto') {
+                if (currentDay === 1 && ansVal === '23:35') isCorrect = true;
+                if (currentDay === 2 && ansVal === 'polipropileno') isCorrect = true;
+                if (currentDay === 3 && ansVal === 'mateo') isCorrect = true;
+            }
+
+            if (isCorrect) {
+                closeChallengeModal();
+                currentDay++;
+                renderBoard();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+    </script>
+
+    <!-- ACCUSATION FORM SETUP & RESOLUTION FOR ALL CASES -->
+    <script>
+        function setupAccusationForm() {
+            const form = document.getElementById('accusation-form');
+            if (activeCase === 'argentum') {
+                form.innerHTML = `
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">1. Autor Material (Ejecutor)</label>
+                        <select id="accused_material" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="sofia">Sofía Montenegro</option>
+                            <option value="carlos">Carlos Vega</option>
+                            <option value="elena">Elena Rivas</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">2. Autor Intelectual (Pagó)</label>
+                        <select id="accused_intel" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="sofia">Sofía Montenegro</option>
+                            <option value="carlos">Carlos Vega</option>
+                            <option value="elena">Elena Rivas</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">3. Evidencia Técnica Crucial</label>
+                        <select id="proof1" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="mac">Conexión Dirección MAC a Router de la Biblioteca</option>
+                            <option value="alarm">Registro de Alarma en ventana</option>
+                            <option value="gps">El GPS del auto SF-99</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">4. Destino Real de la Hija</label>
+                        <select id="proof2" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="cine">Al Cine Rex</option>
+                            <option value="casino">Al Casino Royale en un Uber</option>
+                            <option value="flight">Al aeropuerto</option>
+                        </select>
+                    </div>
+                    <div class="col-span-1 lg:col-span-4 text-center mt-4">
+                        <button type="submit" class="px-8 py-3 bg-red-700 hover:bg-red-600 text-white font-black uppercase text-xs rounded shadow-xl tracking-widest transition">
+                            🚨 COMPROBAR TEORÍA Y CERRAR CASO
+                        </button>
+                    </div>
+                `;
+            } else if (activeCase === 'marco_rossi') {
+                form.innerHTML = `
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">1. Autor Material (Ejecutor)</label>
+                        <select id="accused_material" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="chloe">Chloe St. James</option>
+                            <option value="matteo">Matteo Ricci</option>
+                            <option value="julian">Chef Julian Leclerc</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">2. Cómplice/Pagado</label>
+                        <select id="accused_intel" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="thorne">Capitán Elias Thorne</option>
+                            <option value="matteo">Matteo Ricci</option>
+                            <option value="vargas">Dr. Lena Vargas</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">3. Evidencia Física del Arrastre</label>
+                        <select id="proof1" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="smartwatch">Telemetría de esfuerzo y altímetro del Smartwatch</option>
+                            <option value="esquirla">Esquirla de cristal en la hielera</option>
+                            <option value="fideicomiso">Borrador de rescisión bancaria</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">4. Maniobra de Encubrimiento</label>
+                        <select id="proof2" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="corrientes">Mover el yate a una zona de corrientes rápidas</option>
+                            <option value="cctv">Desactivar las cámaras CCTV a las 22:00</option>
+                            <option value="transfer">Hacer transferencia SWIFT desde Matteo</option>
+                        </select>
+                    </div>
+                    <div class="col-span-1 lg:col-span-4 text-center mt-4">
+                        <button type="submit" class="px-8 py-3 bg-red-700 hover:bg-red-600 text-white font-black uppercase text-xs rounded shadow-xl tracking-widest transition">
+                            🚨 COMPROBAR TEORÍA Y CERRAR CASO
+                        </button>
+                    </div>
+                `;
+            } else if (activeCase === 'don_ernesto') {
+                form.innerHTML = `
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">1. Autor Material (Ejecutor)</label>
+                        <select id="accused_material" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="victoria">Victoria Valderrama</option>
+                            <option value="rodrigo">Rodrigo Pérez (Abogado)</option>
+                            <option value="mateo">Mateo Ruiz (Enólogo)</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">2. Motivo Real del Asesinato</label>
+                        <select id="accused_intel" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="seguro">Cobrar seguro de 10M para tapar su fraude fiscal</option>
+                            <option value="herencia">Impedir que Mateo Ruiz reciba la herencia</option>
+                            <option value="quiebra">Evitar la quiebra vendiendo a VinoTech</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">3. Evidencia Física de Pasarela</label>
+                        <select id="proof1" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="huella">Huella lisa talla 43 y plástico de polipropileno en perno</option>
+                            <option value="lodo">Lodo con 10% de óxido sintético en las botas</option>
+                            <option value="dron">Zumbido de dron agrícola a la 01:00 AM</option>
+                        </select>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="block text-red-400 font-bold text-[10px] uppercase mb-1">4. Método de Transporte del Asesino</label>
+                        <select id="proof2" class="w-full bg-slate-950 rounded p-2 text-xs text-white border border-slate-700 outline-none">
+                            <option value="">Seleccionar...</option>
+                            <option value="todoterreno">Vehículo Todoterreno a las 23:40</option>
+                            <option value="sedan">Modo 100% Eléctrico (EV) silencioso del sedán híbrido</option>
+                            <option value="pie">Caminando por los linderos de la casona</option>
+                        </select>
+                    </div>
+                    <div class="col-span-1 lg:col-span-4 text-center mt-4">
+                        <button type="submit" class="px-8 py-3 bg-red-700 hover:bg-red-600 text-white font-black uppercase text-xs rounded shadow-xl tracking-widest transition">
+                            🚨 COMPROBAR TEORÍA Y CERRAR CASO
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function submitFinalCase(event) {
+            event.preventDefault();
+            const mat = document.getElementById('accused_material').value;
+            const intel = document.getElementById('accused_intel').value;
+            const p1 = document.getElementById('proof1').value;
+            const p2 = document.getElementById('proof2').value;
+
+            if (!mat || !intel || !p1 || !p2) {
+                alert("Por favor complete los 4 campos del dictamen.");
+                return;
+            }
+
+            if (activeCase === 'argentum') {
+                if (mat === 'elena' && intel === 'sofia' && p1 === 'mac' && p2 === 'casino') {
+                    renderVictoryScreen(
+                        "¡CASO ARGENTUM RESUELTO!",
+                        `<strong>DEDUCCIÓN NIVEL MAESTRO:</strong>
+                        <p><strong>La Autora Intelectual (Sofía):</strong> Presionada por las mafias de apuestas y casinos, transfirió $50,000 a la sirvienta para ejecutar el crimen. A las 21:30 abordó un Uber con destino al Casino Royale para jugar, creando así una coartada de aparente entretenimiento. Fabrico un boleto falso de cine a las 23:10 pero no consideró el apagón absoluto reportado en la prensa.</p>
+                        <p><strong>La Autora Material (Elena):</strong> Ella juró no haber bajado en toda la noche a la biblioteca, pero los logs de auditoría DHCP del router delataron la dirección MAC de su móvil (MAC BB:22) en la biblioteca desde las 22:08 hasta las 22:15. ¡Sirvió la manzanilla con cianuro a las 22:10 en persona!</p>
+                        <p><strong>Carlos Vega:</strong> Simplemente fue a robar la caja fuerte a las 22:20 rompiendo la ventana a las 22:18, encontrándolo ya agonizante.`
+                    );
+                } else {
+                    alert("❌ DICTAMEN RECHAZADO.\n\nRecuerda: El ejecutor es el autor material. El intelectual es quien pagó y financió. Busca en la telemetría MAC de red.");
+                }
+            } else if (activeCase === 'marco_rossi') {
+                if (mat === 'chloe' && intel === 'thorne' && p1 === 'smartwatch' && p2 === 'corrientes') {
+                    renderVictoryScreen(
+                        "¡EL CASO DE MARCO ROSSI RESUELTO!",
+                        `<strong>DEDUCCIÓN EN ALTA MAR - NIVEL LEYENDA:</strong>
+                        <p><strong>La Asesina (Chloe St. James):</strong> Marco Rossi iba a desvincularla por completo de sus deudas a las 08:00 AM del día siguiente. A la 01:00 AM de la madrugada, Chloe usó su Tarjeta Llave 02 para robar Lorazepam líquido del dispensario. Droga a Marco, lo sigue a la cubierta Sun Deck (el altímetro del smartwatch de Chloe registra la subida de 4.2 metros a las 01:40 AM).</p>
+                        <p>A las 01:55, la golpea en el cráneo con la gruesa base de cristal de la botella de 6L 'Le Roi' (dejando la esquirla con ADN en la hielera) y lo arroja inconsciente al <strong>Jacuzzi de agua dulce</strong>, ahogándolo en agua con 5 ppm de cloro (de ahí los fluidos pulmonares clorados). Su reloj registra un esfuerzo cardiovascular extremo al arrastrar el peso muerto de 80 kg a las 01:57 AM.</p>
+                        <p><strong>La Complicidad del Capitán Thorne:</strong> El Capitán Thorne aceptó una transferencia de 50.000 € que Chloe ordenó tras hackear las cuentas de Matteo desde el camarote master a las 02:30. A cambio, Thorne activó los propulsores a las 02:00 AM moviendo el barco 1.5 millas a una zona de fuertes corrientes para arrojar el cuerpo al mar y simular un ahogamiento natural.</p>`
+                    );
+                } else {
+                    alert("❌ DICTAMEN RECHAZADO.\n\nRecuerda: El asesino es quien ejecutó físicamente el golpe y el arrastre en el Sun Deck. El cómplice fue quien movió el barco de coordenadas. Cruza la telemetría del Apple Watch de Chloe.");
+                }
+            } else if (activeCase === 'don_ernesto') {
+                if (mat === 'rodrigo' && intel === 'seguro' && p1 === 'huella' && p2 === 'sedan') {
+                    renderVictoryScreen(
+                        "¡¿QUÉ LE PASÓ A DON ERNESTO? RESUELTO!",
+                        `<strong>RESOLUCIÓN CORPORATIVA - NIVEL DIOS:</strong>
+                        <p><strong>El Asesino (Rodrigo Pérez):</strong> Don Ernesto descubrió los fraudes contables masivos y redactó un nuevo testamento para declarar heredero universal al enólogo Mateo Ruiz (su hijo no reconocido) y cancelar la póliza de vida corporativa de 10 millones de euros al día siguiente a las 09:00 AM. Rodrigo Pérez necesitaba que Ernesto muriera de inmediato para que la bodega cobrase los 10 millones, cubriendo así sus desfalcos financieros.</p>
+                        <p><strong>La Ejecución Limpia:</strong> Siendo un maniático del orden y la higiene, Rodrigo Pérez se aproximó a la Nave Antigua de forma completamente silenciosa en su sedán híbrido, apagando el motor de combustión y viajando 100% en modo Eléctrico EV (de ahí que su coche no tuviese barro ni polvo rural al día siguiente). Usó cubrezapatos de plástico sanitarios de polipropileno azul para evitar manchar sus zapatos de lodo.</p>
+                        <p>Subió a la pasarela a las 23:35 (dejando una huella de barro lisa de talla 43 sin estrías de suela debido al plástico). Empujó a Ernesto dentro del Tanque de Fermentación N° 4 que acumulaba CO2 residual letal, cerrando la escotilla hermética por fuera. Al sellar la manivela, un trozo de su protector de calzado de polipropileno azul se rasgó en el perno de la bisagra.</p>
+                        <p><strong>El Intento de Culpar a Victoria:</strong> Rodrigo Pérez plantó óxido de hierro industrial sintético en las botas de Victoria para fabricar una evidencia de lodo falsa, sin percatarse de que el peritaje químico detectaría el componente artificial del 10% de óxido.</p>`
+                    );
+                } else {
+                    alert("❌ DICTAMEN RECHAZADO.\n\nRecuerda: El asesino calza talla 43 y usó fundas protectoras lisas. El motivo real no era el viñedo en sí, sino los 10 millones de euros de la póliza contable. Revisa la telemetría híbrida del sedán.");
+                }
+            }
+        }
+
+        function renderVictoryScreen(title, details) {
+            document.body.innerHTML = `
+                <div class="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center space-y-6 overflow-y-auto">
+                    <div class="text-7xl animate-bounce mt-10">⚖️</div>
+                    <h1 class="text-4xl md:text-5xl font-black text-emerald-400 tracking-tight uppercase font-mono">${title}</h1>
+                    <div class="text-emerald-100 text-xs md:text-sm max-w-3xl leading-relaxed font-mono text-left bg-emerald-950/20 p-6 rounded-xl border border-emerald-800 shadow-2xl space-y-4">
+                        ${details}
+                    </div>
+                    <button onclick="location.reload()" class="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold font-mono text-sm rounded-lg shadow-xl uppercase tracking-wider mt-4 hover:scale-105 transition mb-10">
+                        Volver al Panel Principal
+                    </button>
+                </div>
+            `;
+        }
+    </script>
+
+    <!-- CONTROLADOR DE AUDIO AMBIENTAL Y CONTROLES BÁSICOS -->
+    <script>
+        function toggleMusic() {
+            const bgm = document.getElementById('bgMusic');
+            if (bgm.paused) {
+                bgm.play();
+                updateMusicButtonState(true);
+            } else {
+                bgm.pause();
+                updateMusicButtonState(false);
+            }
+        }
+
+        function updateMusicButtonState(isPlaying) {
+            const btn = document.getElementById('btn-music');
+            const bars = document.getElementById('audio-bars');
+            if (!btn || !bars) return;
+            const barSpans = bars.querySelectorAll('span');
+            
+            if (isPlaying) {
+                btn.classList.add('bg-emerald-950/80', 'text-emerald-400', 'border-emerald-800/80');
+                btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-600');
+                if (barSpans.length >= 3) {
+                    barSpans[0].className = "w-[2px] bg-emerald-400 rounded-full h-1 bar-anim-1";
+                    barSpans[1].className = "w-[2px] bg-emerald-400 rounded-full h-2 bar-anim-2";
+                    barSpans[2].className = "w-[2px] bg-emerald-400 rounded-full h-1.5 bar-anim-3";
+                }
+            } else {
+                btn.classList.remove('bg-emerald-950/80', 'text-emerald-400', 'border-emerald-800/80');
+                btn.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-600');
+                if (barSpans.length >= 3) {
+                    barSpans[0].className = "w-[2px] bg-slate-500 rounded-full h-1";
+                    barSpans[1].className = "w-[2px] bg-slate-500 rounded-full h-2";
+                    barSpans[2].className = "w-[2px] bg-slate-500 rounded-full h-1.5";
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>
